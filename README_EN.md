@@ -4,6 +4,24 @@
 
 A powerful VSCode translation plugin that supports local AI, cloud AI, and traditional translation APIs, with an independent editor panel.
 
+## 📸 Screenshots
+
+<div align="center">
+
+### Command Palette
+![Command Palette](screenshots/01-command-palette.png)
+
+### Select Translation Engine
+![Select Engine](screenshots/02-select-engine.png)
+
+### Settings Interface
+![Settings](screenshots/03-settings.png)
+
+### Translation Panel (Split View)
+![Translation Panel](screenshots/04-translation-panel.png)
+
+</div>
+
 ## ✨ Features
 
 - 🖥️ **Independent Translation Panel** - Split-screen layout, code on the left, translation on the right

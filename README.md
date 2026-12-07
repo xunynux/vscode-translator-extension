@@ -2,6 +2,24 @@
 
 一个功能强大的 VSCode 翻译插件，支持本地 AI、云端 AI、传统翻译 API，提供独立的编辑器面板。
 
+## 📸 功能展示
+
+<div align="center">
+
+### 命令面板
+![命令面板](screenshots/01-command-palette.png)
+
+### 选择翻译引擎
+![选择引擎](screenshots/02-select-engine.png)
+
+### 配置界面
+![配置界面](screenshots/03-settings.png)
+
+### 翻译面板（分屏效果）
+![翻译面板](screenshots/04-translation-panel.png)
+
+</div>
+
 ## ✨ 功能特性
 
 - 🖥️ **独立翻译面板** - 类似编辑器分屏，左边写代码，右边翻译
