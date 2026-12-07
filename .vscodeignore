@@ -1,0 +1,33 @@
+# Development files
+.vscode/**
+.vscode-test/**
+src/**
+.gitignore
+tsconfig.json
+*.md
+!README.md
+!README_EN.md
+!CHANGELOG.md
+!LICENSE
+
+# Git files
+.git/**
+.github/**
+
+# Node modules (will be bundled)
+node_modules/**
+!node_modules/axios/**
+
+# Screenshots (don't need in extension)
+screenshots/**
+
+# Other project files
+GITHUB_GUIDE.md
+PROJECT_CHECKLIST.md
+QUICKSTART.md
+CONTRIBUTING.md
+icon.svg
+
+# Build artifacts
+*.vsix
+out/test/**
