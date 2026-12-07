@@ -1,0 +1,118 @@
+{
+  "name": "simple-translator",
+  "displayName": "Simple Translator",
+  "description": "多引擎翻译插件，支持本地AI、云端AI和传统翻译API | Multi-engine translation plugin supporting local AI, cloud AI, and traditional APIs",
+  "version": "1.0.0",
+  "publisher": "xuny",
+  "author": {
+    "name": "xuny"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/vscode-translator-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yourusername/vscode-translator-extension/issues"
+  },
+  "homepage": "https://github.com/yourusername/vscode-translator-extension#readme",
+  "keywords": [
+    "translator",
+    "translation",
+    "ai",
+    "openai",
+    "deepseek",
+    "ollama",
+    "i18n",
+    "localization",
+    "chinese",
+    "english"
+  ],
+  "engines": {
+    "vscode": "^1.60.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "icon": "icon.png",
+  "activationEvents": [],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "simpleTranslator.openPanel",
+        "title": "打开翻译面板"
+      },
+      {
+        "command": "simpleTranslator.configureEngine",
+        "title": "配置翻译服务"
+      }
+    ],
+    "configuration": {
+      "title": "Simple Translator",
+      "properties": {
+        "simpleTranslator.engine": {
+          "type": "string",
+          "default": "ollama",
+          "enum": [
+            "ollama",
+            "lmstudio",
+            "openai-compatible",
+            "deepseek",
+            "qwen",
+            "baidu",
+            "youdao"
+          ],
+          "enumDescriptions": [
+            "Ollama 本地模型 (免费，需本地运行)",
+            "LM Studio 本地模型 (免费，需本地运行)",
+            "OpenAI 兼容 API (支持官方/中转站/自建)",
+            "DeepSeek 官方 API (需 API Key)",
+            "通义千问官方 API (需 API Key)",
+            "百度翻译 API (需 APP ID 和密钥)",
+            "有道翻译 API (需 APP ID 和密钥)"
+          ],
+          "description": "选择翻译引擎"
+        },
+        "simpleTranslator.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "API 密钥 (本地模型不需要)"
+        },
+        "simpleTranslator.apiEndpoint": {
+          "type": "string",
+          "default": "http://localhost:11434/api/generate",
+          "description": "API 地址"
+        },
+        "simpleTranslator.model": {
+          "type": "string",
+          "default": "qwen2.5:7b",
+          "description": "模型名称"
+        },
+        "simpleTranslator.baiduAppId": {
+          "type": "string",
+          "default": "",
+          "description": "百度翻译 APP ID"
+        },
+        "simpleTranslator.baiduSecretKey": {
+          "type": "string",
+          "default": "",
+          "description": "百度翻译密钥"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^16.0.0",
+    "@types/vscode": "^1.60.0",
+    "typescript": "^4.5.0"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  }
+}
