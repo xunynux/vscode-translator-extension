@@ -10,12 +10,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/vscode-translator-extension.git"
+    "url": "https://github.com/xunynux/vscode-translator-extension.git"
   },
   "bugs": {
-    "url": "https://github.com/yourusername/vscode-translator-extension/issues"
+    "url": "https://github.com/xunynux/vscode-translator-extension/issues"
   },
-  "homepage": "https://github.com/yourusername/vscode-translator-extension#readme",
+  "homepage": "https://github.com/xunynux/vscode-translator-extension#readme",
   "keywords": [
     "translator",
     "translation",

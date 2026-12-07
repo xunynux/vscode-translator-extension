@@ -20,7 +20,7 @@ A powerful VSCode translation plugin that supports local AI, cloud AI, and tradi
 ### Method 1: From Source
 
 ```bash
-git clone https://github.com/yourusername/vscode-translator-extension.git
+git clone https://github.com/xunynux/vscode-translator-extension.git
 cd vscode-translator-extension
 npm install
 npm run compile

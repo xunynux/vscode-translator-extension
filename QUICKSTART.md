@@ -5,7 +5,7 @@
 从 GitHub Releases 下载 `.vsix` 文件，或从源码编译：
 
 ```bash
-git clone https://github.com/yourusername/vscode-translator-extension.git
+git clone https://github.com/xunynux/vscode-translator-extension.git
 cd vscode-translator-extension
 npm install
 npm run compile
@@ -87,4 +87,4 @@ npm run compile
 ## 需要帮助？
 
 - 查看完整 [README.md](README.md)
-- 提交 [Issue](https://github.com/yourusername/vscode-translator-extension/issues)
+- 提交 [Issue](https://github.com/xunynux/vscode-translator-extension/issues)

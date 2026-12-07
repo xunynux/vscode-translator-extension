@@ -63,7 +63,7 @@ export class LMStudioEngine implements TranslationEngine {
             content: `请将以下文本翻译成${targetLang}，只返回翻译结果：\n\n${text}`
           }
         ],
-        temperature: 0.3
+        temperature: 0.1
       }, { timeout: 30000 });
 
       return response.data.choices[0].message.content || '翻译失败';
@@ -122,7 +122,7 @@ export class OpenAICompatibleEngine implements TranslationEngine {
             content: `请将以下文本翻译成${targetLang}：\n\n${text}`
           }
         ],
-        temperature: 0.3
+        temperature: 0.1
       }, {
         headers: {
           'Authorization': `Bearer ${this.apiKey}`,
