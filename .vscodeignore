@@ -14,9 +14,20 @@ tsconfig.json
 .git/**
 .github/**
 
-# Node modules (will be bundled)
-node_modules/**
+# Node modules - exclude all dev dependencies but include production deps
+node_modules/**/test/**
+node_modules/**/tests/**
+node_modules/**/*.md
+node_modules/**/.github/**
 !node_modules/axios/**
+!node_modules/form-data/**
+!node_modules/combined-stream/**
+!node_modules/delayed-stream/**
+!node_modules/mime-types/**
+!node_modules/mime-db/**
+!node_modules/asynckit/**
+!node_modules/proxy-from-env/**
+!node_modules/follow-redirects/**
 
 # Screenshots (don't need in extension)
 screenshots/**
