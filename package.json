@@ -2,7 +2,7 @@
   "name": "simple-translator",
   "displayName": "Simple Translator",
   "description": "多引擎翻译插件，支持本地AI、云端AI和传统翻译API | Multi-engine translation plugin supporting local AI, cloud AI, and traditional APIs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "publisher": "xuny",
   "author": {
     "name": "xuny"
@@ -39,11 +39,26 @@
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "simpleTranslatorPanel",
+          "title": "Simple Translator",
+          "icon": "$(comment-discussion)"
+        }
+      ]
+    },
+    "views": {
+      "simpleTranslatorPanel": [
+        {
+          "type": "webview",
+          "id": "simpleTranslatorSidebar",
+          "name": "翻译器",
+          "when": "true"
+        }
+      ]
+    },
     "commands": [
-      {
-        "command": "simpleTranslator.openPanel",
-        "title": "打开翻译面板"
-      },
       {
         "command": "simpleTranslator.configureEngine",
         "title": "配置翻译服务"
