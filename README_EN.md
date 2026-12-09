@@ -49,7 +49,17 @@ Open in VSCode and press `F5` to launch debug window.
 ### Method 2: Install from VSIX
 
 ```bash
+# 1. Clone the repository
+git clone https://github.com/xunynux/vscode-translator-extension.git
+cd vscode-translator-extension
+
+# 2. Install dependencies
+npm install
+
+# 3. Install packaging tool
 npm install -g @vscode/vsce
+
+# 4. Package
 vsce package
 ```
 
