@@ -49,14 +49,20 @@
 ### 方法 2：打包安装
 
 ```bash
-# 安装打包工具
+# 1. 克隆项目
+git clone https://github.com/xunynux/vscode-translator-extension.git
+cd vscode-translator-extension
+
+# 2. 安装依赖
+npm install
+
+# 3. 安装打包工具
 npm install -g @vscode/vsce
 
-# 打包
-cd ~/vscode-translator-extension
+# 4. 打包
 vsce package
 
-# 在 VSCode 中安装
+# 5. 在 VSCode 中安装
 # 扩展面板 → 右上角 ··· → 从 VSIX 安装
 ```
 
