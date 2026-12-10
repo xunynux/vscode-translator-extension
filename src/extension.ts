@@ -11,21 +11,39 @@ import {
 export function activate(context: vscode.ExtensionContext) {
   console.log('Simple Translator 插件已激活');
 
-  // 注册侧栏视图
-  const provider = new TranslatorSidebarProvider(context.extensionUri);
+  // 判断当前 VSCode 是否支持右侧辅助栏容器（secondarySidebar）
+  // 注意：最低支持版本号需要在实际环境验证，这里暂定 1.106
+  const [major, minor] = vscode.version.split('.').map(n => parseInt(n, 10));
+  const supportsSecondary = major > 1 || (major === 1 && minor >= 106);
+  vscode.commands.executeCommand('setContext', 'simpleTranslator.noSecondary', !supportsSecondary);
+
+  // 注册侧栏视图（左右两个容器各一个视图，共用同一个 provider 类）
   context.subscriptions.push(
     vscode.window.registerWebviewViewProvider(
       'simpleTranslatorSidebar',
-      provider
+      new TranslatorSidebarProvider(context.extensionUri)
+    ),
+    vscode.window.registerWebviewViewProvider(
+      'simpleTranslatorSecondaryView',
+      new TranslatorSidebarProvider(context.extensionUri)
     )
   );
+
+  // 打开翻译面板命令
+  let openPanelCommand = vscode.commands.registerCommand('simpleTranslator.openPanel', async () => {
+    await vscode.commands.executeCommand(
+      supportsSecondary
+        ? 'workbench.view.extension.simpleTranslatorSecondary'
+        : 'workbench.view.extension.simpleTranslatorPanel'
+    );
+  });
 
   // 配置翻译服务命令
   let configureCommand = vscode.commands.registerCommand('simpleTranslator.configureEngine', async () => {
     await showConfigurationWizard();
   });
 
-  context.subscriptions.push(configureCommand);
+  context.subscriptions.push(openPanelCommand, configureCommand);
 }
 
 export function deactivate() {}

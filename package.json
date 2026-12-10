@@ -40,11 +40,20 @@
   "main": "./out/extension.js",
   "contributes": {
     "viewsContainers": {
-      "panel": [
+      "activitybar": [
         {
           "id": "simpleTranslatorPanel",
           "title": "Simple Translator",
-          "icon": "$(comment-discussion)"
+          "icon": "$(comment-discussion)",
+          "when": "simpleTranslator.noSecondary"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "simpleTranslatorSecondary",
+          "title": "Simple Translator",
+          "icon": "$(comment-discussion)",
+          "when": "!simpleTranslator.noSecondary"
         }
       ]
     },
@@ -53,12 +62,24 @@
         {
           "type": "webview",
           "id": "simpleTranslatorSidebar",
-          "name": "翻译器",
-          "when": "true"
+          "name": "翻译",
+          "when": "simpleTranslator.noSecondary"
+        }
+      ],
+      "simpleTranslatorSecondary": [
+        {
+          "type": "webview",
+          "id": "simpleTranslatorSecondaryView",
+          "name": "翻译",
+          "when": "!simpleTranslator.noSecondary"
         }
       ]
     },
     "commands": [
+      {
+        "command": "simpleTranslator.openPanel",
+        "title": "打开翻译面板"
+      },
       {
         "command": "simpleTranslator.configureEngine",
         "title": "配置翻译服务"
@@ -114,6 +135,19 @@
           "type": "string",
           "default": "",
           "description": "百度翻译密钥"
+        },
+        "simpleTranslator.sidebarLocation": {
+          "type": "string",
+          "default": "secondary",
+          "enum": [
+            "primary",
+            "secondary"
+          ],
+          "enumDescriptions": [
+            "主侧栏（左侧）",
+            "辅助侧栏（右侧）"
+          ],
+          "description": "翻译器侧栏位置"
         }
       }
     }
