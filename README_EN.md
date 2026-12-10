@@ -2,7 +2,7 @@
 
 [中文文档](README.md) | English
 
-A powerful VSCode translation plugin that supports local AI, cloud AI, and traditional translation APIs, with an independent editor panel.
+A powerful VSCode translation plugin that supports local AI, cloud AI, and traditional translation APIs, shown as a sidebar view in the Secondary Side Bar on the right, without taking space from the file explorer.
 
 ## 📸 Screenshots
 
@@ -17,14 +17,14 @@ A powerful VSCode translation plugin that supports local AI, cloud AI, and tradi
 ### Settings Interface
 ![Settings](screenshots/03-settings.png)
 
-### Translation Panel (Split View)
+### Translation Sidebar (Secondary Side Bar)
 ![Translation Panel](screenshots/04-translation-panel.png)
 
 </div>
 
 ## ✨ Features
 
-- 🖥️ **Independent Translation Panel** - Split-screen layout, code on the left, translation on the right
+- 🖥️ **Secondary Side Bar** - The translator lives in the right-hand Secondary Side Bar: code and files on the left, translation on the right
 - 🤖 **Local AI Support** - Ollama, LM Studio (completely free)
 - ☁️ **Cloud AI Support** - OpenAI, DeepSeek, Qwen, etc.
 - 🔄 **Proxy Service Support** - API2D, OpenAI-SB, and other third-party services
@@ -32,6 +32,11 @@ A powerful VSCode translation plugin that supports local AI, cloud AI, and tradi
 - ⚙️ **Visual Configuration** - No code modification required, GUI wizard
 - 🔐 **Secure Storage** - API keys safely stored in VSCode settings
 - ⚡ **Shortcuts** - Ctrl+Enter for quick translation
+
+## 📋 Requirements
+
+- VSCode **1.142.0 or later**
+- The Secondary Side Bar uses the undocumented `secondarySidebar` contribution point. It has only been verified on 1.142.0 and may change in future VSCode releases.
 
 ## 📦 Installation
 
@@ -108,6 +113,8 @@ Model: gpt-4o-mini
 ### 2. Open Translation Panel
 
 Press `Ctrl+Shift+P` → "Open Translation Panel"
+
+The panel is shown in the Secondary Side Bar. After a fresh install the Secondary Side Bar is collapsed by default, so it only appears after you run this command.
 
 ### 3. Translate
 
