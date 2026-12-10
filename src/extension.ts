@@ -11,9 +11,31 @@ import {
 export function activate(context: vscode.ExtensionContext) {
   console.log('Simple Translator 插件已激活');
 
+  // 判断当前 VSCode 是否支持右侧辅助栏容器（secondarySidebar）
+  // 注意：最低支持版本号需要在实际环境验证，secondarySidebar 为未公开贡献点，仅在 1.142.0 验证过，故以 1.142 为下限
+  const [major, minor] = vscode.version.split('.').map(n => parseInt(n, 10));
+  const supportsSecondary = major > 1 || (major === 1 && minor >= 142);
+  vscode.commands.executeCommand('setContext', 'simpleTranslator.noSecondary', !supportsSecondary);
+
+  // 注册侧栏视图（左右两个容器各一个视图，共用同一个 provider 类）
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(
+      'simpleTranslatorSidebar',
+      new TranslatorSidebarProvider(context.extensionUri)
+    ),
+    vscode.window.registerWebviewViewProvider(
+      'simpleTranslatorSecondaryView',
+      new TranslatorSidebarProvider(context.extensionUri)
+    )
+  );
+
   // 打开翻译面板命令
-  let openPanelCommand = vscode.commands.registerCommand('simpleTranslator.openPanel', () => {
-    TranslatorPanel.createOrShow(context.extensionUri);
+  let openPanelCommand = vscode.commands.registerCommand('simpleTranslator.openPanel', async () => {
+    await vscode.commands.executeCommand(
+      supportsSecondary
+        ? 'workbench.view.extension.simpleTranslatorSecondary'
+        : 'workbench.view.extension.simpleTranslatorPanel'
+    );
   });
 
   // 配置翻译服务命令
@@ -162,7 +184,315 @@ async function showConfigurationWizard() {
   }
 }
 
-// 创建翻译引擎
+// 侧栏视图提供者
+class TranslatorSidebarProvider implements vscode.WebviewViewProvider {
+  private _view?: vscode.WebviewView;
+  private _engine: TranslationEngine;
+
+  constructor(private readonly _extensionUri: vscode.Uri) {
+    this._engine = createEngine();
+  }
+
+  public resolveWebviewView(
+    webviewView: vscode.WebviewView,
+    context: vscode.WebviewViewResolveContext,
+    token: vscode.CancellationToken,
+  ) {
+    this._view = webviewView;
+
+    webviewView.webview.options = {
+      enableScripts: true,
+      localResourceRoots: [this._extensionUri]
+    };
+
+    webviewView.webview.html = this._getHtmlContent();
+
+    webviewView.webview.onDidReceiveMessage(
+      async (message) => {
+        console.log('收到消息:', message);
+        switch (message.command) {
+          case 'translate':
+            try {
+              this._engine = createEngine(); // 每次翻译时重新加载配置
+              const result = await this._engine.translate(message.text, message.from, message.to);
+              console.log('翻译结果:', result);
+              webviewView.webview.postMessage({
+                command: 'showResult',
+                text: result
+              });
+            } catch (error: any) {
+              console.error('翻译出错:', error);
+              webviewView.webview.postMessage({
+                command: 'showResult',
+                text: `❌ ${error.message}`
+              });
+            }
+            return;
+
+          case 'configure':
+            vscode.commands.executeCommand('simpleTranslator.configureEngine');
+            return;
+        }
+      }
+    );
+  }
+
+  private _getHtmlContent(): string {
+    const config = vscode.workspace.getConfiguration('simpleTranslator');
+    const engineType = config.get<string>('engine') || 'ollama';
+    const engineName = this.getEngineName(engineType);
+
+    return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>翻译器</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      padding: 12px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--vscode-editor-background);
+      color: var(--vscode-editor-foreground);
+      font-size: 13px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--vscode-panel-border);
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 14px;
+      color: var(--vscode-editor-foreground);
+    }
+
+    .engine-info {
+      font-size: 11px;
+      color: var(--vscode-descriptionForeground);
+      margin-top: 2px;
+    }
+
+    .config-btn {
+      padding: 4px 10px;
+      font-size: 11px;
+      background-color: var(--vscode-button-secondaryBackground);
+      color: var(--vscode-button-secondaryForeground);
+      border: none;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    .config-btn:hover {
+      background-color: var(--vscode-button-secondaryHoverBackground);
+    }
+
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .language-selector {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    select {
+      flex: 1;
+      padding: 4px 6px;
+      background-color: var(--vscode-input-background);
+      color: var(--vscode-input-foreground);
+      border: 1px solid var(--vscode-input-border);
+      border-radius: 2px;
+      font-size: 12px;
+    }
+
+    .arrow {
+      font-size: 14px;
+      color: var(--vscode-descriptionForeground);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      max-height: 120px;
+      padding: 6px;
+      font-size: 12px;
+      font-family: inherit;
+      background-color: var(--vscode-input-background);
+      color: var(--vscode-input-foreground);
+      border: 1px solid var(--vscode-input-border);
+      border-radius: 2px;
+      resize: vertical;
+    }
+
+    textarea:focus {
+      outline: 1px solid var(--vscode-focusBorder);
+    }
+
+    button.translate-btn {
+      padding: 6px 12px;
+      font-size: 12px;
+      background-color: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      border: none;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+
+    button.translate-btn:hover {
+      background-color: var(--vscode-button-hoverBackground);
+    }
+
+    .result-area {
+      background-color: var(--vscode-editor-background);
+      border: 1px solid var(--vscode-panel-border);
+      border-radius: 2px;
+      padding: 8px;
+      min-height: 60px;
+      max-height: 120px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 12px;
+    }
+
+    .label {
+      font-weight: bold;
+      margin-bottom: 3px;
+      color: var(--vscode-foreground);
+      font-size: 12px;
+    }
+
+    .shortcut-hint {
+      font-size: 11px;
+      color: var(--vscode-descriptionForeground);
+      margin-top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h2>🌐 翻译</h2>
+      <div class="engine-info">${engineName}</div>
+    </div>
+    <button class="config-btn" onclick="configure()">⚙️</button>
+  </div>
+
+  <div class="container">
+    <div class="language-selector">
+      <select id="fromLang" style="flex: 0.8;">
+        <option value="auto">自动</option>
+        <option value="en">English</option>
+        <option value="zh">中文</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="ru">Русский</option>
+      </select>
+
+      <span class="arrow">→</span>
+
+      <select id="toLang" style="flex: 0.8;">
+        <option value="zh">中文</option>
+        <option value="en">English</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+        <option value="fr">Français</option>
+        <option value="de">Deutsch</option>
+        <option value="ru">Русский</option>
+      </select>
+    </div>
+
+    <div>
+      <div class="label">输入：</div>
+      <textarea id="inputText" placeholder="输入文本..."></textarea>
+      <div class="shortcut-hint">Ctrl+Enter 翻译</div>
+    </div>
+
+    <button class="translate-btn" onclick="doTranslate()">翻译</button>
+
+    <div>
+      <div class="label">结果：</div>
+      <div id="outputText" class="result-area">等待翻译...</div>
+    </div>
+  </div>
+
+  <script>
+    const vscode = acquireVsCodeApi();
+
+    function doTranslate() {
+      const text = document.getElementById('inputText').value.trim();
+      const from = document.getElementById('fromLang').value;
+      const to = document.getElementById('toLang').value;
+
+      if (!text) {
+        document.getElementById('outputText').innerText = '请输入文本';
+        return;
+      }
+
+      document.getElementById('outputText').innerText = '翻译中...';
+
+      vscode.postMessage({
+        command: 'translate',
+        text: text,
+        from: from,
+        to: to
+      });
+    }
+
+    function configure() {
+      vscode.postMessage({ command: 'configure' });
+    }
+
+    document.getElementById('inputText').addEventListener('keydown', (e) => {
+      if (e.ctrlKey && e.key === 'Enter') {
+        doTranslate();
+      }
+    });
+
+    window.addEventListener('message', event => {
+      const message = event.data;
+      if (message.command === 'showResult') {
+        document.getElementById('outputText').innerText = message.text;
+      }
+    });
+  </script>
+</body>
+</html>`;
+  }
+
+  private getEngineName(type: string): string {
+    const names: { [key: string]: string } = {
+      'ollama': 'Ollama',
+      'lmstudio': 'LM Studio',
+      'openai-compatible': 'OpenAI',
+      'deepseek': 'DeepSeek',
+      'qwen': 'Qwen',
+      'baidu': 'Baidu'
+    };
+    return names[type] || '未配置';
+  }
+}
+
+
 function createEngine(): TranslationEngine {
   const config = vscode.workspace.getConfiguration('simpleTranslator');
   const engineType = config.get<string>('engine') || 'ollama';
@@ -206,324 +536,3 @@ function createEngine(): TranslationEngine {
   }
 }
 
-class TranslatorPanel {
-  public static currentPanel: TranslatorPanel | undefined;
-  private readonly _panel: vscode.WebviewPanel;
-  private _disposables: vscode.Disposable[] = [];
-  private _engine: TranslationEngine;
-
-  public static createOrShow(extensionUri: vscode.Uri) {
-    const column = vscode.ViewColumn.Two;
-
-    if (TranslatorPanel.currentPanel) {
-      TranslatorPanel.currentPanel._panel.reveal(column);
-      return;
-    }
-
-    const panel = vscode.window.createWebviewPanel(
-      'simpleTranslator',
-      '翻译器',
-      column,
-      {
-        enableScripts: true,
-        retainContextWhenHidden: true
-      }
-    );
-
-    TranslatorPanel.currentPanel = new TranslatorPanel(panel);
-  }
-
-  private constructor(panel: vscode.WebviewPanel) {
-    this._panel = panel;
-    this._engine = createEngine();
-    this._panel.webview.html = this._getHtmlContent();
-
-    this._panel.onDidDispose(() => this.dispose(), null, this._disposables);
-
-    this._panel.webview.onDidReceiveMessage(
-      async (message) => {
-        console.log('收到消息:', message);
-        switch (message.command) {
-          case 'translate':
-            try {
-              this._engine = createEngine(); // 每次翻译时重新加载配置
-              const result = await this._engine.translate(message.text, message.from, message.to);
-              console.log('翻译结果:', result);
-              this._panel.webview.postMessage({
-                command: 'showResult',
-                text: result
-              });
-            } catch (error: any) {
-              console.error('翻译出错:', error);
-              this._panel.webview.postMessage({
-                command: 'showResult',
-                text: `❌ ${error.message}`
-              });
-            }
-            return;
-
-          case 'configure':
-            vscode.commands.executeCommand('simpleTranslator.configureEngine');
-            return;
-        }
-      },
-      null,
-      this._disposables
-    );
-  }
-
-  private _getHtmlContent(): string {
-    const config = vscode.workspace.getConfiguration('simpleTranslator');
-    const engineType = config.get<string>('engine') || 'ollama';
-    const engineName = this.getEngineName(engineType);
-
-    return `<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>翻译器</title>
-  <style>
-    body {
-      padding: 20px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background-color: var(--vscode-editor-background);
-      color: var(--vscode-editor-foreground);
-    }
-
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 20px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--vscode-panel-border);
-    }
-
-    h2 {
-      margin: 0;
-      color: var(--vscode-editor-foreground);
-    }
-
-    .engine-info {
-      font-size: 12px;
-      color: var(--vscode-descriptionForeground);
-    }
-
-    .config-btn {
-      padding: 5px 15px;
-      font-size: 12px;
-      background-color: var(--vscode-button-secondaryBackground);
-      color: var(--vscode-button-secondaryForeground);
-      border: none;
-      border-radius: 3px;
-      cursor: pointer;
-    }
-
-    .config-btn:hover {
-      background-color: var(--vscode-button-secondaryHoverBackground);
-    }
-
-    .container {
-      display: flex;
-      flex-direction: column;
-      gap: 15px;
-    }
-
-    .language-selector {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-    }
-
-    select {
-      padding: 5px 10px;
-      background-color: var(--vscode-input-background);
-      color: var(--vscode-input-foreground);
-      border: 1px solid var(--vscode-input-border);
-      border-radius: 3px;
-      font-size: 14px;
-    }
-
-    textarea {
-      width: 100%;
-      min-height: 150px;
-      padding: 10px;
-      font-size: 14px;
-      font-family: inherit;
-      background-color: var(--vscode-input-background);
-      color: var(--vscode-input-foreground);
-      border: 1px solid var(--vscode-input-border);
-      border-radius: 3px;
-      resize: vertical;
-      box-sizing: border-box;
-    }
-
-    textarea:focus {
-      outline: 1px solid var(--vscode-focusBorder);
-    }
-
-    button.translate-btn {
-      padding: 10px 20px;
-      font-size: 14px;
-      background-color: var(--vscode-button-background);
-      color: var(--vscode-button-foreground);
-      border: none;
-      border-radius: 3px;
-      cursor: pointer;
-      transition: background-color 0.2s;
-    }
-
-    button.translate-btn:hover {
-      background-color: var(--vscode-button-hoverBackground);
-    }
-
-    .result-area {
-      background-color: var(--vscode-editor-background);
-      border: 1px solid var(--vscode-panel-border);
-      border-radius: 3px;
-      padding: 15px;
-      min-height: 100px;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-    }
-
-    .label {
-      font-weight: bold;
-      margin-bottom: 5px;
-      color: var(--vscode-foreground);
-    }
-
-    .arrow {
-      font-size: 20px;
-      color: var(--vscode-descriptionForeground);
-    }
-
-    .shortcut-hint {
-      font-size: 12px;
-      color: var(--vscode-descriptionForeground);
-      margin-top: 5px;
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div>
-      <h2>🌐 翻译器</h2>
-      <div class="engine-info">当前引擎: ${engineName}</div>
-    </div>
-    <button class="config-btn" onclick="configure()">⚙️ 配置</button>
-  </div>
-
-  <div class="container">
-    <div class="language-selector">
-      <select id="fromLang">
-        <option value="auto">自动检测</option>
-        <option value="en">英文</option>
-        <option value="zh">中文</option>
-        <option value="ja">日文</option>
-        <option value="ko">韩文</option>
-        <option value="fr">法文</option>
-        <option value="de">德文</option>
-        <option value="ru">俄文</option>
-      </select>
-
-      <span class="arrow">→</span>
-
-      <select id="toLang">
-        <option value="zh">中文</option>
-        <option value="en">英文</option>
-        <option value="ja">日文</option>
-        <option value="ko">韩文</option>
-        <option value="fr">法文</option>
-        <option value="de">德文</option>
-        <option value="ru">俄文</option>
-      </select>
-    </div>
-
-    <div>
-      <div class="label">输入文本：</div>
-      <textarea id="inputText" placeholder="在此输入或粘贴要翻译的文本..."></textarea>
-      <div class="shortcut-hint">💡 提示：Ctrl+Enter 快速翻译</div>
-    </div>
-
-    <button class="translate-btn" onclick="doTranslate()">翻译</button>
-
-    <div>
-      <div class="label">翻译结果：</div>
-      <div id="outputText" class="result-area">翻译结果将显示在这里...</div>
-    </div>
-  </div>
-
-  <script>
-    const vscode = acquireVsCodeApi();
-
-    function doTranslate() {
-      console.log('翻译函数被调用');
-      const text = document.getElementById('inputText').value.trim();
-      const from = document.getElementById('fromLang').value;
-      const to = document.getElementById('toLang').value;
-
-      console.log('输入文本:', text, '从:', from, '到:', to);
-
-      if (!text) {
-        document.getElementById('outputText').innerText = '请输入要翻译的文本';
-        return;
-      }
-
-      document.getElementById('outputText').innerText = '翻译中...';
-
-      console.log('准备发送消息到扩展');
-      vscode.postMessage({
-        command: 'translate',
-        text: text,
-        from: from,
-        to: to
-      });
-      console.log('消息已发送');
-    }
-
-    function configure() {
-      vscode.postMessage({ command: 'configure' });
-    }
-
-    document.getElementById('inputText').addEventListener('keydown', (e) => {
-      if (e.ctrlKey && e.key === 'Enter') {
-        doTranslate();
-      }
-    });
-
-    window.addEventListener('message', event => {
-      const message = event.data;
-      if (message.command === 'showResult') {
-        document.getElementById('outputText').innerText = message.text;
-      }
-    });
-  </script>
-</body>
-</html>`;
-  }
-
-  private getEngineName(type: string): string {
-    const names: { [key: string]: string } = {
-      'ollama': 'Ollama (本地)',
-      'lmstudio': 'LM Studio (本地)',
-      'openai-compatible': 'OpenAI 兼容',
-      'deepseek': 'DeepSeek',
-      'qwen': '通义千问',
-      'baidu': '百度翻译'
-    };
-    return names[type] || '未配置';
-  }
-
-  public dispose() {
-    TranslatorPanel.currentPanel = undefined;
-    this._panel.dispose();
-    while (this._disposables.length) {
-      const disposable = this._disposables.pop();
-      if (disposable) {
-        disposable.dispose();
-      }
-    }
-  }
-}

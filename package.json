@@ -2,7 +2,7 @@
   "name": "simple-translator",
   "displayName": "Simple Translator",
   "description": "多引擎翻译插件，支持本地AI、云端AI和传统翻译API | Multi-engine translation plugin supporting local AI, cloud AI, and traditional APIs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "publisher": "xuny",
   "author": {
     "name": "xuny"
@@ -29,7 +29,7 @@
     "english"
   ],
   "engines": {
-    "vscode": "^1.60.0"
+    "vscode": "^1.142.0"
   },
   "categories": [
     "Other"
@@ -39,6 +39,42 @@
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "simpleTranslatorPanel",
+          "title": "Simple Translator",
+          "icon": "$(comment-discussion)",
+          "when": "simpleTranslator.noSecondary"
+        }
+      ],
+      "secondarySidebar": [
+        {
+          "id": "simpleTranslatorSecondary",
+          "title": "Simple Translator",
+          "icon": "$(comment-discussion)",
+          "when": "!simpleTranslator.noSecondary"
+        }
+      ]
+    },
+    "views": {
+      "simpleTranslatorPanel": [
+        {
+          "type": "webview",
+          "id": "simpleTranslatorSidebar",
+          "name": "翻译",
+          "when": "simpleTranslator.noSecondary"
+        }
+      ],
+      "simpleTranslatorSecondary": [
+        {
+          "type": "webview",
+          "id": "simpleTranslatorSecondaryView",
+          "name": "翻译",
+          "when": "!simpleTranslator.noSecondary"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "simpleTranslator.openPanel",
@@ -99,6 +135,19 @@
           "type": "string",
           "default": "",
           "description": "百度翻译密钥"
+        },
+        "simpleTranslator.sidebarLocation": {
+          "type": "string",
+          "default": "secondary",
+          "enum": [
+            "primary",
+            "secondary"
+          ],
+          "enumDescriptions": [
+            "主侧栏（左侧）",
+            "辅助侧栏（右侧）"
+          ],
+          "description": "翻译器侧栏位置"
         }
       }
     }
@@ -110,7 +159,7 @@
   },
   "devDependencies": {
     "@types/node": "^16.0.0",
-    "@types/vscode": "^1.60.0",
+    "@types/vscode": "^1.142.0",
     "typescript": "^4.5.0"
   },
   "dependencies": {
